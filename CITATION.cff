@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Saudi Graduates Impact Observatory"
+type: software
+authors:
+  - family-names: Karim
+    given-names: Rejaul
+    affiliation: Independent Researcher
+    email: karimrej@msu.edu
+  - family-names: Zuber
+    given-names: Adam
+    affiliation: Independent Researcher
+license: MIT
+version: 1.0.0
+date-released: 2026-11-30
+abstract: >-
+  Bilingual (Arabic/English) offline prototype of a platform for tracking the developmental impact
+  of international graduates of Saudi universities: impact dashboard, tracer survey with consent gate,
+  human-reviewed AI coding of graduate accounts, network view, governance panel and action-plan tracker.
+  Ships with synthetic data only.
+keywords: [international scholarships, tracer study, alumni engagement, impact evaluation, Saudi Arabia]

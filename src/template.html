@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saudi Graduates Impact Observatory (prototype)</title>
+<style>
+:root{--g:#0b6e4f;--g2:#14946b;--ink:#1d2a33;--mut:#5b6b75;--bg:#f4f6f5;--card:#fff;--line:#dde3e0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--g);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .sub{font-size:12px;opacity:.85}
+.hbtns{margin-inline-start:auto;display:flex;gap:8px}
+.banner{background:#fff4d6;color:#6b4e00;padding:6px 20px;font-size:12px;border-bottom:1px solid #f0dc9c}
+nav{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:0 12px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:12px 14px;cursor:pointer;font-size:14px;color:var(--mut);border-bottom:3px solid transparent;font-family:inherit}
+nav button.on{color:var(--g);border-bottom-color:var(--g);font-weight:600}
+main{padding:16px 20px;max-width:1400px;margin:auto}
+.grid{display:grid;gap:14px;margin-bottom:14px}
+.g6{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.card h3{margin:0 0 4px;font-size:14px;color:var(--g)}
+.card .q{font-size:11px;color:var(--mut);margin-bottom:8px}
+.kpi .v{font-size:26px;font-weight:700}
+.kpi .l{color:var(--mut);font-size:12px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+select,input,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+textarea{width:100%;min-height:110px}
+.btn{background:var(--g);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-family:inherit}
+.btn.sec{background:#fff;color:var(--g);border:1px solid var(--g)}
+.btn.sm{padding:3px 8px;font-size:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px;background:#e6f2ee;color:var(--g);border:1px solid #b9dccf;cursor:pointer;user-select:none}
+.chip.off{background:#f5f5f5;color:#a0a0a0;border-color:#e2e2e2}
+.chip.static{cursor:default}
+.badge{font-size:11px;padding:2px 6px;border-radius:4px;background:#fdecc8;color:#7a5200;white-space:nowrap}
+.badge.ok{background:#d8f0e4;color:#0b6e4f}
+.badge.grey{background:#eceff1;color:#455a64}
+mark{background:#fff0a8;padding:0 1px}
+.story{border-bottom:1px solid var(--line);padding:10px 0}
+.story .txt{margin:6px 0;line-height:1.55}
+.meta,.small{color:var(--mut);font-size:12px}
+.hm td{text-align:center;font-size:12px}
+.formgrid select,.formgrid input{width:100%}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.bar{height:8px;background:#e6ebe9;border-radius:4px;overflow:hidden;min-width:80px}
+.bar>div{height:100%;background:var(--g2)}
+.ok{color:#0b6e4f}.no{color:#b83232}
+.msg{padding:8px 10px;border-radius:6px;margin-top:8px}
+.msg.good{background:#d8f0e4}.msg.bad{background:#f9dcdc}
+code{background:#eef2f0;padding:1px 4px;border-radius:3px}
+#errlog{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 data-i="title"></h1><div class="sub" data-i="subtitle"></div></div>
+  <div class="hbtns">
+    <button class="btn sec" id="langBtn" onclick="toggleLang()"></button>
+    <button class="btn sec" onclick="exportCSV()" data-i="export"></button>
+    <button class="btn sec" onclick="resetAll()" data-i="reset"></button>
+  </div>
+</header>
+<div class="banner" data-i="banner"></div>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="errlog"></div>
+<script>window.onerror=function(m,s,l,c){var e=document.getElementById('errlog');e.textContent+='JSERROR: '+m+' @'+l+':'+c+'\n';};</script>
+<script>const DATA=__DATA__;</script>
+<script>
+"use strict";
+/* ---------------- framework definition ---------------- */
+const DOMAINS=[
+ {k:'KNOW',en:'Research & knowledge',ar:'البحث وإنتاج المعرفة',sdg:9,color:'#2b6cb0',
+  kw:['research','publish','journal','laboratory','supervise','doctoral','conference','translated','translation','peer-reviewed','professor','lecturer','بحث','أبحاث','نشرت','مجلة','ترجم','كتاب','محاضر','أستاذ']},
+ {k:'EDU',en:'Education',ar:'التعليم',sdg:4,color:'#0b6e4f',
+  kw:['teach','school','students','curriculum','classroom','literacy','teacher-training','lessons','madrasa','tutor','تدريس','مدرسة','طلاب','الطلاب','منهج','معلم']},
+ {k:'DAWAH',en:"Da'wah & religious guidance",ar:'الدعوة والإرشاد',sdg:16,color:'#6b46c1',
+  kw:['mosque','imam','khutbah','sermon',"da'wah",'dawah','islamic centre','islamic center','quran',"qur'an",'moderation','coexistence','religious affairs','مسجد','إمام','خطبة','خطيب','دعوة','القرآن','الوسطية']},
+ {k:'HEALTH',en:'Health',ar:'الصحة',sdg:3,color:'#c53030',
+  kw:['clinic','hospital','patients','physician','doctor','nurse','health','vaccination','maternal','surgery','medical','مستشفى','عيادة','المرضى','مرضى','صحة','طبيب']},
+ {k:'ENT',en:'Entrepreneurship & economy',ar:'ريادة الأعمال والاقتصاد',sdg:8,color:'#b7791f',
+  kw:['business','company','start-up','startup','employs','enterprise','entrepreneur','investment','halal certification','contract','شركة','وظائف','ريادة','استثمار','مشروع تجاري']},
+ {k:'COMM',en:'Community & development work',ar:'العمل المجتمعي والتنموي',sdg:1,color:'#2c7a7b',
+  kw:['community','charity','orphans','volunteer','foundation','water','wells','villages','youth','relief','vocational','poverty','ngo','جمعية','خيرية','أيتام','الأيتام','تطوع','شباب','للشباب','قرية','آبار']},
+ {k:'LEAD',en:'Leadership & public service',ar:'القيادة والخدمة العامة',sdg:16,color:'#4a5568',
+  kw:['appointed','dean','minister','director','parliament','elected','head of','chair','board','governor','رئيس','عميد','وزير','مدير','عُينت','عينت','مستشار']},
+ {k:'TIES',en:'Ties with the Kingdom',ar:'الروابط مع المملكة',sdg:17,color:'#d53f8c',
+  kw:['saudi','kingdom','memorandum','exchange programme','exchange program','alumni association','cultural attaché','embassy','partnership','joint programme','المملكة','السعودية','مذكرة تفاهم','شراكة','اتفاقية','سفارة','رابطة الخريجين']}
+];
+const escRe=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const isLat=w=>/[a-z]/i.test(w);const RXC={};
+const rx=(w,f)=>RXC[w+'|'+f]||(RXC[w+'|'+f]=new RegExp((isLat(w)?'\\b':'')+escRe(w),f));
+const hit=(s,w)=>isLat(w)?rx(w,'i').test(s):s.includes(w);
+const DOM=Object.fromEntries(DOMAINS.map(d=>[d.k,d]));
+const MACRO=['national','nationwide','ministry','minister','parliament','across the country','country-wide','government agencies','provinces','وزارة','الوطني','وطني'];
+const MESO=['founded','established','co-founded','school','hospital','company','university','college','organisation','organization','foundation','centre','center','department','board','faculty','association','مؤسسة','مدرسة','مستشفى','شركة','جامعة','جمعية','كلية'];
+const LEVELS=[null,{en:'Individual (micro)',ar:'فردي'},{en:'Institutional (meso)',ar:'مؤسسي'},{en:'National (macro)',ar:'وطني'}];
+const LVCOL=['','#9ae6b4','#38a169','#1c4532'];
+const SDGN={1:'No poverty',3:'Good health',4:'Quality education',6:'Clean water',8:'Decent work',9:'Industry & innovation',16:'Peace & institutions',17:'Partnerships'};
+const SDGA={1:'القضاء على الفقر',3:'الصحة الجيدة',4:'التعليم الجيد',6:'المياه النظيفة',8:'العمل اللائق',9:'الصناعة والابتكار',16:'السلام والمؤسسات',17:'الشراكات'};
+
+/* ---------------- i18n ---------------- */
+const I18N={
+en:{title:'Saudi Graduates Impact Observatory',subtitle:'Prototype platform for tracking the developmental impact of international graduates of Saudi universities',
+banner:'Prototype for demonstration. All graduate records and stories are SYNTHETIC (computer-generated); no real person is represented. Data entered here stays in this browser only.',
+export:'Export CSV',reset:'Reset demo',lang:'العربية',
+t_dash:'Impact dashboard',t_survey:'Tracer survey',t_stories:'Stories & AI coding',t_net:'Networks',t_gov:'Governance & ethics',t_plan:'Action plan',t_about:'Framework & methods',
+all:'All',uni:'University',region:'Region',degree:'Degree',cohort:'Graduation cohort',country:'Country',field:'Field of study',sector:'Current sector',gy:'Graduation year',
+k_reg:'Graduates on register',k_cons:'Consented (analysed)',k_ctry:'Countries',k_contrib:'Respondents reporting a contribution',k_ii:'Mean Impact Index (0–100)',k_part:'Active partnerships with Saudi institutions',
+c_region:'Graduates by region',c_dom:'Contributions by impact domain',c_dom_q:'Number of graduates whose story was coded to each domain',c_lvl:'Reach of contributions by domain',c_lvl_q:'Micro = individuals; meso = an institution; macro = national level',
+c_wave:'Tracer response rate by wave',c_wave_q:'% of graduates due for each wave (years after graduation) who responded',c_fun:'Engagement funnel',c_sdg:'Contributions mapped to the SDGs',c_top:'Countries (top 12 by graduates)',
+f_reg:'Consented graduates',f_resp:'Responded to ≥1 tracer wave',f_contrib:'Reported a contribution',f_net:'Active in network (mentor/chapter)',f_part:'Partnership with a Saudi institution',
+wave:'Wave',yr:'yr',n:'n',pct_c:'% contributing',ii:'Impact Index',parts:'Partnerships',
+s_search:'Search stories…',s_status:'Review status',s_need:'Needs human review',s_conf:'Confirmed by reviewer',s_ai:'AI-coded, not yet reviewed',s_lang:'Language',s_more:'Show more',
+s_hint:'Click a domain tag to add or remove it (human override). Highlighted words are the evidence the AI coder used.',confirm:'Confirm coding',confidence:'Confidence',level:'Reach',none:'No domain detected',
+v_title:'Graduate tracer survey (core questionnaire)',v_story:'Describe your main contributions since graduating (work, teaching, community, research, links with the Kingdom). Arabic or English.',
+v_consent:'I consent to the processing of these data for measuring the developmental impact of Saudi scholarships, in line with the Personal Data Protection Law (PDPL). I can withdraw consent at any time.',
+v_partner:'I currently collaborate with a Saudi institution',v_mentor:'I am willing to mentor new international students',v_orcid:'ORCID iD (optional)',preview:'Preview AI coding',submit:'Submit response',
+v_need:'Consent is required before any data can be stored.',v_ok:'Response stored (in this browser) and added to the dashboard as record ',v_story_need:'Please describe at least one contribution.',
+n_heat:'Partnerships with Saudi institutions: university × region',n_chap:'Alumni chapter membership by country',n_conn:'Connectors: graduates who both partner with a Saudi institution and mentor',
+g_cons:'Consent rate',g_excl:'Records excluded (no consent)',g_coded:'Stories AI-coded',g_flag:'Flagged for human review',g_hum:'Human-confirmed / overridden',
+g_fair:'AI coding fairness check by story language',g_fair_q:'A large gap between languages means the coder needs improvement before its outputs are used for decisions.',
+g_ctrl:'Privacy, security and responsible-AI controls',g_audit:'Audit trail (latest 40 events)',ctrl:'Control',proto:'In this prototype',prod:'Required for production',
+lang_en:'English',lang_ar:'Arabic',stories:'Stories',pct_coded:'% coded to ≥1 domain',mean_conf:'Mean confidence',pct_flag:'% flagged',
+p_title:'Implementation action plan',p_q:'Status is saved in this browser. Each action is linked to the dashboard indicator used to monitor it.',
+p_act:'Action',p_owner:'Lead',p_when:'Horizon',p_kpi:'Indicator (where it is monitored)',p_status:'Status',st0:'Not started',st1:'In progress',st2:'Done',overall:'Overall progress',
+ts:'Time',ev:'Event',detail:'Detail'},
+ar:{title:'مرصد أثر خريجي الجامعات السعودية',subtitle:'منصة تجريبية لتتبع الأثر التنموي للخريجين الدوليين من الجامعات السعودية',
+banner:'نموذج أولي للعرض. جميع سجلات الخريجين وقصصهم بيانات مُصطنعة (مولّدة حاسوبياً) ولا تمثل أشخاصاً حقيقيين. البيانات المُدخلة تبقى في هذا المتصفح فقط.',
+export:'تصدير CSV',reset:'إعادة الضبط',lang:'English',
+t_dash:'لوحة الأثر',t_survey:'استبانة التتبع',t_stories:'القصص والترميز الآلي',t_net:'الشبكات',t_gov:'الحوكمة والأخلاقيات',t_plan:'خطة العمل',t_about:'الإطار والمنهجية',
+all:'الكل',uni:'الجامعة',region:'المنطقة',degree:'الدرجة',cohort:'دفعة التخرج',country:'الدولة',field:'التخصص',sector:'القطاع الحالي',gy:'سنة التخرج',
+k_reg:'الخريجون المسجلون',k_cons:'الموافقون (المحللون)',k_ctry:'الدول',k_contrib:'المستجيبون المُبلغون عن إسهام',k_ii:'متوسط مؤشر الأثر (0–100)',k_part:'شراكات قائمة مع مؤسسات سعودية',
+c_region:'الخريجون حسب المنطقة',c_dom:'الإسهامات حسب مجال الأثر',c_dom_q:'عدد الخريجين الذين رُمّزت قصصهم ضمن كل مجال',c_lvl:'نطاق الإسهام حسب المجال',c_lvl_q:'فردي = أفراد؛ مؤسسي = مؤسسة؛ وطني = المستوى الوطني',
+c_wave:'معدل الاستجابة حسب موجة التتبع',c_wave_q:'نسبة من استجابوا من الخريجين المستحقين لكل موجة (سنوات بعد التخرج)',c_fun:'مسار المشاركة',c_sdg:'الإسهامات وفق أهداف التنمية المستدامة',c_top:'الدول (أعلى 12 حسب عدد الخريجين)',
+f_reg:'الخريجون الموافقون',f_resp:'استجابوا لموجة تتبع واحدة على الأقل',f_contrib:'أبلغوا عن إسهام',f_net:'نشطون في الشبكة (إرشاد/فرع)',f_part:'شراكة مع مؤسسة سعودية',
+wave:'الموجة',yr:'سنة',n:'العدد',pct_c:'% المسهمين',ii:'مؤشر الأثر',parts:'الشراكات',
+s_search:'ابحث في القصص…',s_status:'حالة المراجعة',s_need:'تحتاج مراجعة بشرية',s_conf:'معتمدة من المراجع',s_ai:'مرمّزة آلياً ولم تُراجع',s_lang:'اللغة',s_more:'عرض المزيد',
+s_hint:'انقر على وسم المجال لإضافته أو حذفه (تعديل بشري). الكلمات المظللة هي الأدلة التي استخدمها المرمّز الآلي.',confirm:'اعتماد الترميز',confidence:'الثقة',level:'النطاق',none:'لم يُكتشف أي مجال',
+v_title:'استبانة تتبع الخريجين (الأسئلة الأساسية)',v_story:'صف أبرز إسهاماتك منذ التخرج (العمل، التدريس، المجتمع، البحث، الروابط مع المملكة). بالعربية أو الإنجليزية.',
+v_consent:'أوافق على معالجة هذه البيانات لقياس الأثر التنموي للمنح السعودية وفق نظام حماية البيانات الشخصية، ويحق لي سحب الموافقة في أي وقت.',
+v_partner:'أتعاون حالياً مع مؤسسة سعودية',v_mentor:'أرغب في إرشاد الطلاب الدوليين الجدد',v_orcid:'معرّف ORCID (اختياري)',preview:'معاينة الترميز الآلي',submit:'إرسال الاستجابة',
+v_need:'الموافقة مطلوبة قبل حفظ أي بيانات.',v_ok:'حُفظت الاستجابة (في هذا المتصفح) وأضيفت إلى اللوحة بالرقم ',v_story_need:'يرجى وصف إسهام واحد على الأقل.',
+n_heat:'الشراكات مع المؤسسات السعودية: الجامعة × المنطقة',n_chap:'العضوية في فروع الخريجين حسب الدولة',n_conn:'حلقات الوصل: خريجون يجمعون بين الشراكة مع مؤسسة سعودية والإرشاد',
+g_cons:'نسبة الموافقة',g_excl:'سجلات مستبعدة (بلا موافقة)',g_coded:'قصص مرمّزة آلياً',g_flag:'مُحالة للمراجعة البشرية',g_hum:'معتمدة/معدلة بشرياً',
+g_fair:'فحص عدالة الترميز الآلي حسب لغة القصة',g_fair_q:'الفجوة الكبيرة بين اللغتين تعني ضرورة تحسين المرمّز قبل استخدام نتائجه في القرارات.',
+g_ctrl:'ضوابط الخصوصية والأمن والذكاء الاصطناعي المسؤول',g_audit:'سجل التدقيق (آخر 40 حدثاً)',ctrl:'الضابط',proto:'في هذا النموذج',prod:'مطلوب عند التشغيل الفعلي',
+lang_en:'الإنجليزية',lang_ar:'العربية',stories:'القصص',pct_coded:'% المرمّزة بمجال واحد على الأقل',mean_conf:'متوسط الثقة',pct_flag:'% المحالة',
+p_title:'خطة العمل التنفيذية',p_q:'تُحفظ الحالة في هذا المتصفح. ترتبط كل مبادرة بمؤشر في اللوحة لمتابعتها.',
+p_act:'المبادرة',p_owner:'الجهة المسؤولة',p_when:'المدى الزمني',p_kpi:'المؤشر (موضع المتابعة)',p_status:'الحالة',st0:'لم تبدأ',st1:'قيد التنفيذ',st2:'مكتملة',overall:'التقدم الكلي',
+ts:'الوقت',ev:'الحدث',detail:'التفاصيل'}};
+let LANG=(location.hash.match(/lang=(\w+)/)||[])[1]||'en';
+let TAB=(location.hash.match(/tab=(\w+)/)||[])[1]||'dash';
+const t=k=>(I18N[LANG][k]!==undefined?I18N[LANG][k]:(I18N.en[k]!==undefined?I18N.en[k]:k));
+const nm=o=>LANG==='ar'?(o.ar||o.en):o.en;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+const by=(arr,k)=>Object.fromEntries(arr.map(x=>[x.k,x]));
+const UNI=by(DATA.unis),CTRY=by(DATA.countries),REGN=by(DATA.regions),FLD=by(DATA.fields),SEC=by(DATA.sectors);
+
+/* ---------------- storage ---------------- */
+const LS={get(k,d){try{const v=localStorage.getItem('sgio_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('sgio_'+k,JSON.stringify(v))}catch(e){}}};
+let ADDED=LS.get('added',[]),OVR=LS.get('ovr',{}),ACT=LS.get('act',{}),AUDIT=LS.get('audit',[]);
+function audit(ev,detail){AUDIT.unshift({ts:new Date().toISOString().replace('T',' ').slice(0,19),ev:ev,detail:detail});AUDIT=AUDIT.slice(0,500);LS.set('audit',AUDIT);}
+
+/* ---------------- AI coder (transparent lexicon model) ---------------- */
+function code(text){
+  const s=(text||'').toLowerCase();const res={domains:[],terms:[],level:0,conf:0,sdgs:[],review:true};
+  if(!s.trim())return res;
+  let total=0;
+  DOMAINS.forEach(d=>{const hits=d.kw.filter(w=>hit(s,w));if(hits.length){res.domains.push(d.k);res.terms.push.apply(res.terms,hits);total+=hits.length;res.sdgs.push(d.sdg);}});
+  if(res.domains.includes('COMM')&&(hit(s,'water')||s.includes('آبار')))res.sdgs.push(6);
+  const has=a=>a.some(w=>hit(s,w));
+  res.level=res.domains.length?(has(MACRO)?3:(has(MESO)?2:1)):0;
+  res.terms=res.terms.concat(MACRO.filter(w=>hit(s,w)),MESO.filter(w=>hit(s,w)));
+  res.conf=res.domains.length?Math.min(1,total/(res.domains.length*2)):0;
+  res.review=res.domains.length===0||res.conf<0.5;
+  res.sdgs=Array.from(new Set(res.sdgs));
+  return res;
+}
+function impact(r){const n=r.final.length;const lv=r.level||(n?1:0);return Math.round(100*Math.min(1,(n*lv+2*(r.partner?1:0)+(r.mentor?1:0))/12));}
+let RECS=[];
+function build(){
+  RECS=DATA.grads.concat(ADDED).map(r=>{const ai=code(r.story);const o=OVR[r.id];
+    const x=Object.assign({},r,{ai:ai,final:o?o.domains:ai.domains,confirmed:!!o,level:ai.level||((o&&o.domains.length)?1:0)});x.ii=impact(x);return x;});
+}
+
+/* ---------------- charts (dependency-free SVG) ---------------- */
+function hbar(items,opt){opt=opt||{};const w=560,rowH=22,lw=200;const h=items.length*rowH+6;const m=opt.max||Math.max(1,...items.map(i=>i.value));const fmt=opt.fmt||(v=>v);
+  let s='<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="direction:ltr" role="img">';
+  items.forEach((it,i)=>{const y=i*rowH+3;const bw=Math.max(0,(w-lw-50)*it.value/m);
+    s+='<text x="'+(lw-6)+'" y="'+(y+14)+'" text-anchor="end" font-size="11" fill="#1d2a33">'+esc(it.label)+'</text><rect x="'+lw+'" y="'+(y+3)+'" width="'+bw+'" height="'+(rowH-8)+'" rx="3" fill="'+(it.color||'#14946b')+'"/><text x="'+(lw+bw+4)+'" y="'+(y+14)+'" font-size="11" fill="#5b6b75">'+fmt(it.value)+'</text>';});
+  return s+'</svg>';}
+function sbar(rows,colors,legend){const w=560,rowH=22,lw=200;const tot=r=>r.parts.reduce((a,b)=>a+b,0);const m=Math.max(1,...rows.map(tot));
+  let s='<svg viewBox="0 0 '+w+' '+(rows.length*rowH+30)+'" width="100%" style="direction:ltr" role="img">';
+  rows.forEach((r,i)=>{const y=i*rowH+3;let x=lw;s+='<text x="'+(lw-6)+'" y="'+(y+14)+'" text-anchor="end" font-size="11" fill="#1d2a33">'+esc(r.label)+'</text>';
+    r.parts.forEach((p,j)=>{const bw=(w-lw-50)*p/m;if(bw>0)s+='<rect x="'+x+'" y="'+(y+3)+'" width="'+bw+'" height="'+(rowH-8)+'" fill="'+colors[j]+'"><title>'+esc(legend[j])+': '+p+'</title></rect>';x+=bw;});
+    s+='<text x="'+(x+4)+'" y="'+(y+14)+'" font-size="11" fill="#5b6b75">'+tot(r)+'</text>';});
+  const ly=rows.length*rowH+20;legend.forEach((l,j)=>{s+='<rect x="'+(lw+j*125)+'" y="'+(ly-9)+'" width="10" height="10" fill="'+colors[j]+'"/><text x="'+(lw+j*125+14)+'" y="'+ly+'" font-size="11" fill="#1d2a33">'+esc(l)+'</text>';});
+  return s+'</svg>';}
+const card=(title,body,q)=>'<div class="card"><h3>'+esc(title)+'</h3>'+(q?'<div class="q">'+esc(q)+'</div>':'')+body+'</div>';
+const kpi=(v,l)=>'<div class="card kpi"><div class="v">'+v+'</div><div class="l">'+esc(l)+'</div></div>';
+
+/* ---------------- filters ---------------- */
+const F={uni:'',region:'',degree:'',cohort:''};
+const COH=['2005–2009','2010–2014','2015–2019','2020–2025'];
+const cohortOf=y=>y<2010?COH[0]:y<2015?COH[1]:y<2020?COH[2]:COH[3];
+function filtered(){return RECS.filter(r=>r.consent&&(!F.uni||r.uni===F.uni)&&(!F.region||CTRY[r.country].region===F.region)&&(!F.degree||r.degree===F.degree)&&(!F.cohort||cohortOf(r.gy)===F.cohort));}
+function sel(id,label,opts,val,onch){return '<div><label>'+esc(label)+'</label><select id="'+id+'" onchange="'+onch+'"><option value="">'+esc(t('all'))+'</option>'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></div>';}
+function filterBar(){return '<div class="filters">'+
+  sel('fu',t('uni'),DATA.unis.map(u=>[u.k,nm(u)]),F.uni,"F.uni=this.value;render()")+
+  sel('fr',t('region'),DATA.regions.map(u=>[u.k,nm(u)]),F.region,"F.region=this.value;render()")+
+  sel('fd',t('degree'),[['BA','BA'],['MA','MA'],['PhD','PhD']],F.degree,"F.degree=this.value;render()")+
+  sel('fc',t('cohort'),COH.map(c=>[c,c]),F.cohort,"F.cohort=this.value;render()")+'</div>';}
+
+/* ---------------- tabs ---------------- */
+function renderDash(){
+  const R=filtered();const resp=R.filter(r=>r.waves.some(w=>w.r));const contrib=R.filter(r=>r.final.length);
+  let h=filterBar()+'<div class="grid g6">'+kpi(RECS.length,t('k_reg'))+kpi(R.length,t('k_cons'))+kpi(new Set(R.map(r=>r.country)).size,t('k_ctry'))+
+    kpi(pct(contrib.length,resp.length)+'%',t('k_contrib'))+kpi(avg(R.map(r=>r.ii)).toFixed(1),t('k_ii'))+kpi(R.filter(r=>r.partner).length,t('k_part'))+'</div>';
+  const byReg=DATA.regions.map(g=>({label:nm(g),value:R.filter(r=>CTRY[r.country].region===g.k).length})).filter(x=>x.value).sort((a,b)=>b.value-a.value);
+  const byDom=DOMAINS.map(d=>({label:nm(d),value:R.filter(r=>r.final.includes(d.k)).length,color:d.color})).sort((a,b)=>b.value-a.value);
+  const lv=DOMAINS.map(d=>{const rr=R.filter(r=>r.final.includes(d.k));return {label:nm(d),parts:[1,2,3].map(l=>rr.filter(r=>r.level===l).length)};});
+  const wv=[1,3,5,10].map(w=>{const due=R.filter(r=>r.waves.some(x=>x.w===w));const ok=due.filter(r=>r.waves.find(x=>x.w===w).r);return {label:t('wave')+' +'+w+' '+t('yr')+' (n='+due.length+')',value:pct(ok.length,due.length)};});
+  const fun=[[t('f_reg'),R.length],[t('f_resp'),resp.length],[t('f_contrib'),contrib.length],[t('f_net'),R.filter(r=>r.mentor||r.chapter).length],[t('f_part'),R.filter(r=>r.partner).length]].map(a=>({label:a[0],value:a[1],color:'#0b6e4f'}));
+  const sd={};R.forEach(r=>{const s=new Set(r.final.map(k=>DOM[k].sdg));if(r.final.includes('COMM')&&r.ai.sdgs.includes(6))s.add(6);s.forEach(x=>{sd[x]=(sd[x]||0)+1;});});
+  const sdi=Object.keys(sd).map(Number).sort((a,b)=>a-b).map(k=>({label:'SDG '+k+' – '+(LANG==='ar'?SDGA[k]:SDGN[k]),value:sd[k],color:'#2b6cb0'}));
+  const ct={};R.forEach(r=>{(ct[r.country]=ct[r.country]||[]).push(r);});
+  const top=Object.keys(ct).sort((a,b)=>ct[b].length-ct[a].length).slice(0,12);
+  const tbl='<table><tr><th>'+t('country')+'</th><th>'+t('n')+'</th><th>'+t('pct_c')+'</th><th>'+t('ii')+'</th><th>'+t('parts')+'</th></tr>'+top.map(c=>{const a=ct[c];const rs=a.filter(r=>r.waves.some(w=>w.r));
+    return '<tr><td>'+esc(nm(CTRY[c]))+'</td><td>'+a.length+'</td><td>'+pct(rs.filter(r=>r.final.length).length,rs.length)+'%</td><td>'+avg(a.map(r=>r.ii)).toFixed(1)+'</td><td>'+a.filter(r=>r.partner).length+'</td></tr>';}).join('')+'</table>';
+  h+='<div class="grid g2">'+card(t('c_dom'),hbar(byDom),t('c_dom_q'))+card(t('c_lvl'),sbar(lv,[LVCOL[1],LVCOL[2],LVCOL[3]],[1,2,3].map(l=>nm(LEVELS[l]))),t('c_lvl_q'))+
+    card(t('c_wave'),hbar(wv,{max:100,fmt:v=>v+'%'}),t('c_wave_q'))+card(t('c_fun'),hbar(fun))+
+    card(t('c_region'),hbar(byReg))+card(t('c_sdg'),hbar(sdi))+card(t('c_top'),tbl)+'</div>';
+  return h;}
+
+const SS={q:'',dom:'',status:'',lang:'',n:25};
+function highlight(text,terms){let h=esc(text);Array.from(new Set(terms)).sort((a,b)=>b.length-a.length).forEach(w=>{h=h.replace(new RegExp((isLat(w)?'\\b':'')+escRe(esc(w)),'gi'),m=>'<mark>'+m+'</mark>');});return h;}
+function chips(r,editable){return DOMAINS.map(d=>{const on=r.final.includes(d.k);if(!editable&&!on)return '';
+  return '<span class="chip'+(on?'':' off')+(editable?'':' static')+'"'+(editable?' onclick="toggleDom(\''+r.id+'\',\''+d.k+'\')"':'')+' style="'+(on?'border-color:'+d.color+';color:'+d.color:'')+'">'+esc(nm(d))+'</span>';}).join('');}
+function statusBadge(r){return r.confirmed?'<span class="badge ok">'+t('s_conf')+'</span>':(r.ai.review?'<span class="badge">'+t('s_need')+'</span>':'<span class="badge grey">'+t('s_ai')+'</span>');}
+function renderStories(){
+  let L=RECS.filter(r=>r.consent&&r.story);
+  if(SS.q)L=L.filter(r=>r.story.toLowerCase().includes(SS.q.toLowerCase()));
+  if(SS.dom)L=L.filter(r=>r.final.includes(SS.dom));
+  if(SS.lang)L=L.filter(r=>r.lang===SS.lang);
+  if(SS.status==='need')L=L.filter(r=>!r.confirmed&&r.ai.review);if(SS.status==='conf')L=L.filter(r=>r.confirmed);if(SS.status==='ai')L=L.filter(r=>!r.confirmed&&!r.ai.review);
+  L=L.slice().sort((a,b)=>(b.id.startsWith('N-')-a.id.startsWith('N-'))||(b.ii-a.ii));
+  let h='<div class="filters"><div><label>&nbsp;</label><input id="sq" placeholder="'+esc(t('s_search'))+'" value="'+esc(SS.q)+'" onchange="SS.q=this.value;SS.n=25;render()"></div>'+
+    sel('sd',t('c_dom'),DOMAINS.map(d=>[d.k,nm(d)]),SS.dom,"SS.dom=this.value;SS.n=25;render()")+
+    sel('ss',t('s_status'),[['need',t('s_need')],['ai',t('s_ai')],['conf',t('s_conf')]],SS.status,"SS.status=this.value;SS.n=25;render()")+
+    sel('sl',t('s_lang'),[['en',t('lang_en')],['ar',t('lang_ar')]],SS.lang,"SS.lang=this.value;SS.n=25;render()")+'<div class="small" style="align-self:end">'+L.length+' '+t('stories')+'</div></div>';
+  h+='<div class="card"><div class="small" style="margin-bottom:6px">'+esc(t('s_hint'))+'</div>'+L.slice(0,SS.n).map(r=>
+    '<div class="story"><div class="meta">'+r.id+' · '+esc(nm(CTRY[r.country]))+' · '+esc(nm(UNI[r.uni]))+' · '+esc(nm(FLD[r.field]))+' · '+r.degree+' '+r.gy+' &nbsp; '+statusBadge(r)+'</div>'+
+    '<div class="txt" dir="'+(r.lang==='ar'?'rtl':'ltr')+'">'+highlight(r.story,r.ai.terms)+'</div>'+
+    '<div>'+chips(r,true)+'</div><div class="meta" style="margin-top:4px">'+t('level')+': <b>'+(r.level?esc(nm(LEVELS[r.level])):'–')+'</b> · '+t('confidence')+': '+Math.round(100*r.ai.conf)+'% · '+t('ii')+': <b>'+r.ii+'</b>'+
+    (r.ai.sdgs.length?' · SDG '+r.ai.sdgs.join(', '):'')+' &nbsp; '+(r.confirmed?'':'<button class="btn sm sec" onclick="confirmCoding(\''+r.id+'\')">'+t('confirm')+'</button>')+'</div></div>').join('')+
+    (L.length>SS.n?'<div style="padding-top:10px"><button class="btn sec" onclick="SS.n+=25;render()">'+t('s_more')+'</button></div>':'')+'</div>';
+  return h;}
+function toggleDom(id,k){const r=RECS.find(x=>x.id===id);const s=new Set(r.final);s.has(k)?s.delete(k):s.add(k);OVR[id]={domains:Array.from(s),ts:Date.now()};LS.set('ovr',OVR);
+  audit('human_override',id+': '+(s.has(k)?'+':'−')+k+' (AI: '+(r.ai.domains.join('/')||'none')+')');build();render();}
+function confirmCoding(id){const r=RECS.find(x=>x.id===id);OVR[id]={domains:r.final.slice(),ts:Date.now()};LS.set('ovr',OVR);audit('human_confirm',id+': '+(r.final.join('/')||'none'));build();render();}
+
+function renderSurvey(){
+  const o=(arr)=>arr.map(x=>'<option value="'+esc(x.k)+'">'+esc(nm(x))+'</option>').join('');
+  let yrs='';for(let y=2025;y>=1990;y--)yrs+='<option>'+y+'</option>';
+  return '<div class="card"><h3>'+esc(t('v_title'))+'</h3><div class="formgrid">'+
+  '<div><label>'+t('uni')+'</label><select id="vu">'+o(DATA.unis)+'</select></div>'+
+  '<div><label>'+t('country')+'</label><select id="vc">'+o(DATA.countries.slice().sort((a,b)=>nm(a).localeCompare(nm(b))))+'</select></div>'+
+  '<div><label>'+t('field')+'</label><select id="vf">'+o(DATA.fields)+'</select></div>'+
+  '<div><label>'+t('degree')+'</label><select id="vd"><option>BA</option><option>MA</option><option>PhD</option></select></div>'+
+  '<div><label>'+t('gy')+'</label><select id="vy">'+yrs+'</select></div>'+
+  '<div><label>'+t('sector')+'</label><select id="vs">'+o(DATA.sectors)+'</select></div>'+
+  '<div><label>'+t('v_orcid')+'</label><input id="vo" placeholder="0000-0000-0000-0000"></div></div>'+
+  '<label>'+esc(t('v_story'))+'</label><textarea id="vt"></textarea>'+
+  '<div style="margin:8px 0"><label style="color:inherit;font-size:13px"><input type="checkbox" id="vp"> '+esc(t('v_partner'))+'</label>'+
+  '<label style="color:inherit;font-size:13px"><input type="checkbox" id="vm"> '+esc(t('v_mentor'))+'</label>'+
+  '<label style="color:inherit;font-size:13px"><input type="checkbox" id="vk"> '+esc(t('v_consent'))+'</label></div>'+
+  '<button class="btn sec" onclick="previewCoding()">'+t('preview')+'</button> <button class="btn" onclick="submitSurvey()">'+t('submit')+'</button><div id="vout"></div></div>';}
+function codingPanel(text){const a=code(text);const fake={final:a.domains};
+  return '<div class="card" style="margin-top:10px"><div class="txt" dir="auto">'+highlight(text,a.terms)+'</div><div>'+(a.domains.length?chips(fake,false):'<span class="badge">'+t('none')+'</span>')+'</div>'+
+  '<div class="meta">'+t('level')+': '+(a.level?esc(nm(LEVELS[a.level])):'–')+' · '+t('confidence')+': '+Math.round(100*a.conf)+'%'+(a.sdgs.length?' · SDG '+a.sdgs.join(', '):'')+' · '+(a.review?t('s_need'):t('s_ai'))+'</div></div>';}
+function previewCoding(){const v=document.getElementById('vt').value;document.getElementById('vout').innerHTML=v.trim()?codingPanel(v):'<div class="msg bad">'+t('v_story_need')+'</div>';}
+function submitSurvey(){const g=id=>document.getElementById(id);const out=g('vout');
+  if(!g('vk').checked){out.innerHTML='<div class="msg bad">'+t('v_need')+'</div>';return;}
+  const story=g('vt').value.trim();if(!story){out.innerHTML='<div class="msg bad">'+t('v_story_need')+'</div>';return;}
+  const gy=+g('vy').value;const id='N-'+String(ADDED.length+1).padStart(4,'0');
+  const waves=[1,3,5,10].filter(w=>gy+w<=new Date().getFullYear()).map(w=>({w:w,r:0}));if(waves.length)waves[waves.length-1].r=1;else waves.push({w:1,r:1});
+  const rec={id:id,uni:g('vu').value,country:g('vc').value,field:g('vf').value,degree:g('vd').value,gy:gy,consent:1,waves:waves,story:story,
+    lang:/[\u0600-\u06FF]/.test(story)?'ar':'en',sector:g('vs').value,partner:g('vp').checked?1:0,mentor:g('vm').checked?1:0,chapter:0,orcid:g('vo').value.trim()?1:0};
+  ADDED.push(rec);LS.set('added',ADDED);const a=code(story);audit('survey_submitted',id+' (consent recorded)');audit('ai_coding',id+': '+(a.domains.join('/')||'none')+', conf '+Math.round(100*a.conf)+'%');
+  build();out.innerHTML='<div class="msg good">'+t('v_ok')+id+'</div>'+codingPanel(story);}
+
+function heat(v,m){const a=m?v/m:0;return 'background:rgba(11,110,79,'+(0.08+0.8*a).toFixed(2)+');color:'+(a>0.5?'#fff':'#1d2a33');}
+function renderNet(){
+  const R=filtered();const P=R.filter(r=>r.partner);
+  const M=DATA.unis.map(u=>DATA.regions.map(g=>P.filter(r=>r.uni===u.k&&CTRY[r.country].region===g.k).length));const mx=Math.max(1,...M.flat());
+  let hm='<table class="hm"><tr><th></th>'+DATA.regions.map(g=>'<th>'+esc(nm(g))+'</th>').join('')+'<th>Σ</th></tr>'+DATA.unis.map((u,i)=>'<tr><th style="text-align:start">'+esc(u.k)+'</th>'+M[i].map(v=>'<td style="'+heat(v,mx)+'">'+v+'</td>').join('')+'<td><b>'+M[i].reduce((a,b)=>a+b,0)+'</b></td></tr>').join('')+'</table>';
+  const ch={};R.filter(r=>r.chapter).forEach(r=>{ch[r.country]=(ch[r.country]||0)+1;});
+  const chi=Object.keys(ch).sort((a,b)=>ch[b]-ch[a]).slice(0,12).map(c=>({label:nm(CTRY[c]),value:ch[c],color:'#d53f8c'}));
+  const con=R.filter(r=>r.partner&&r.mentor).sort((a,b)=>b.ii-a.ii).slice(0,12);
+  const ct='<table><tr><th>ID</th><th>'+t('country')+'</th><th>'+t('uni')+'</th><th>'+t('c_dom')+'</th><th>'+t('ii')+'</th></tr>'+con.map(r=>'<tr><td>'+r.id+'</td><td>'+esc(nm(CTRY[r.country]))+'</td><td>'+r.uni+'</td><td>'+chips(r,false)+'</td><td>'+r.ii+'</td></tr>').join('')+'</table>';
+  return filterBar()+'<div class="grid g2">'+card(t('n_heat'),hm)+card(t('n_chap'),hbar(chi))+'</div>'+card(t('n_conn'),ct);}
+
+const CTRLS=[
+ ['Explicit, purpose-specific consent captured before any data is stored','The survey refuses to save without consent','Consent records with timestamp and version; withdrawal workflow'],
+ ['Records without consent excluded from analytics and stories','All dashboards filter on consent','Same rule enforced in the database layer'],
+ ['Pseudonymised identifiers; no names in the analytic layer','IDs such as G-0001 only','Identity vault separated from analytics, role-based access'],
+ ['Data minimisation: only framework indicators collected','Core questionnaire only','Annual review of every field against its purpose'],
+ ['Storage location and security','Browser-only (localStorage), no server, no network calls','Hosting in the Kingdom, encryption at rest and in transit, penetration testing'],
+ ['Data-subject rights (access, correction, deletion)','Reset clears all locally entered data','Self-service portal for access, correction and deletion requests'],
+ ['Data protection impact assessment and retention schedule','Not applicable to synthetic data','DPIA before launch; defined retention periods'],
+ ['AI is advisory; a human confirms every coding that is published','Review flags, confirm and override buttons','Mandatory sign-off before figures enter official reports'],
+ ['Transparency and explainability of AI outputs','Evidence words highlighted; lexicon visible in Framework tab','Model card and plain-language notice to graduates'],
+ ['Fairness monitoring of AI across languages and regions','Fairness table on this page','Quarterly audit with re-training thresholds'],
+ ['Audit trail of AI and human decisions','Event log below','Tamper-evident log retained per policy']];
+const CTRLS_AR=[['موافقة صريحة ومحددة الغرض قبل حفظ أي بيانات','الاستبانة ترفض الحفظ دون موافقة','سجلات موافقة مؤرخة مع آلية للسحب'],
+ ['استبعاد السجلات غير الموافقة من التحليلات والقصص','جميع اللوحات تُصفّى بالموافقة','تطبيق القاعدة نفسها في طبقة قاعدة البيانات'],
+ ['معرّفات مستعارة دون أسماء في طبقة التحليل','معرفات مثل G-0001 فقط','فصل بيانات الهوية عن التحليل مع صلاحيات حسب الدور'],
+ ['تقليل البيانات: جمع مؤشرات الإطار فقط','الأسئلة الأساسية فقط','مراجعة سنوية لكل حقل مقابل غرضه'],
+ ['موقع التخزين وأمنه','داخل المتصفح فقط دون خادم أو اتصال شبكي','استضافة داخل المملكة وتشفير أثناء التخزين والنقل واختبارات اختراق'],
+ ['حقوق صاحب البيانات (الوصول والتصحيح والحذف)','إعادة الضبط تمسح البيانات المدخلة محلياً','بوابة ذاتية لطلبات الوصول والتصحيح والحذف'],
+ ['تقييم أثر حماية البيانات وجدول الاحتفاظ','لا ينطبق على البيانات المصطنعة','تقييم الأثر قبل الإطلاق وتحديد مدد الاحتفاظ'],
+ ['الذكاء الاصطناعي استشاري ويعتمد إنسانٌ كل ترميز يُنشر','إشارات المراجعة وأزرار الاعتماد والتعديل','توقيع إلزامي قبل إدراج الأرقام في التقارير الرسمية'],
+ ['شفافية مخرجات الذكاء الاصطناعي وقابليتها للتفسير','تظليل كلمات الدليل وإتاحة المعجم في تبويب الإطار','بطاقة نموذج وإشعار مبسط للخريجين'],
+ ['مراقبة عدالة الترميز عبر اللغات والمناطق','جدول العدالة في هذه الصفحة','تدقيق ربع سنوي مع عتبات لإعادة التدريب'],
+ ['سجل تدقيق لقرارات الذكاء الاصطناعي والبشر','سجل الأحداث أدناه','سجل غير قابل للعبث يُحتفظ به وفق السياسة']];
+function renderGov(){
+  const all=RECS;const cons=all.filter(r=>r.consent);const st=cons.filter(r=>r.story);const fl=st.filter(r=>r.ai.review&&!r.confirmed);
+  let h='<div class="grid g6">'+kpi(pct(cons.length,all.length)+'%',t('g_cons'))+kpi(all.length-cons.length,t('g_excl'))+kpi(st.length,t('g_coded'))+kpi(fl.length+' ('+pct(fl.length,st.length)+'%)',t('g_flag'))+kpi(Object.keys(OVR).length,t('g_hum'))+'</div>';
+  const fr=['en','ar'].map(l=>{const s=st.filter(r=>r.lang===l);return '<tr><td>'+t('lang_'+l)+'</td><td>'+s.length+'</td><td>'+pct(s.filter(r=>r.ai.domains.length).length,s.length)+'%</td><td>'+Math.round(100*avg(s.map(r=>r.ai.conf)))+'%</td><td>'+pct(s.filter(r=>r.ai.review).length,s.length)+'%</td></tr>';}).join('');
+  const C=LANG==='ar'?CTRLS_AR:CTRLS;
+  h+='<div class="grid g2">'+card(t('g_fair'),'<table><tr><th>'+t('s_lang')+'</th><th>'+t('stories')+'</th><th>'+t('pct_coded')+'</th><th>'+t('mean_conf')+'</th><th>'+t('pct_flag')+'</th></tr>'+fr+'</table>',t('g_fair_q'))+
+     card(t('g_audit'),'<div style="max-height:300px;overflow:auto"><table><tr><th>'+t('ts')+'</th><th>'+t('ev')+'</th><th>'+t('detail')+'</th></tr>'+AUDIT.slice(0,40).map(a=>'<tr><td class="small">'+esc(a.ts)+'</td><td>'+esc(a.ev)+'</td><td class="small">'+esc(a.detail)+'</td></tr>').join('')+'</table></div>')+'</div>';
+  h+=card(t('g_ctrl'),'<table><tr><th>'+t('ctrl')+'</th><th>'+t('proto')+'</th><th>'+t('prod')+'</th></tr>'+C.map(c=>'<tr><td>'+esc(c[0])+'</td><td class="ok">✓ '+esc(c[1])+'</td><td class="small">'+esc(c[2])+'</td></tr>').join('')+'</table>',
+     LANG==='ar'?'مرجعية: نظام حماية البيانات الشخصية في المملكة، ومبادئ أخلاقيات الذكاء الاصطناعي الصادرة عن سدايا.':'Reference frameworks: Saudi Personal Data Protection Law (PDPL) and the SDAIA AI Ethics Principles.');
+  return h;}
+
+const ACTIONS=[
+ ['Adopt the eight-domain impact indicator framework as a common standard across Saudi universities','اعتماد إطار مؤشرات الأثر ذي المجالات الثمانية معياراً موحداً بين الجامعات السعودية','Ministry of Education','وزارة التعليم',0,'Framework tab; number of universities reporting'],
+ ['Create a national alumni impact unit with a focal point in each university','إنشاء وحدة وطنية لأثر الخريجين مع منسق في كل جامعة','Ministry of Education + universities','وزارة التعليم والجامعات',0,'Units established (governance report)'],
+ ['Issue consent, pseudonymisation and retention rules aligned with the PDPL; complete a DPIA','إصدار قواعد الموافقة والترميز المستعار والاحتفاظ وفق نظام حماية البيانات وإجراء تقييم الأثر','Data protection office','مكتب حماية البيانات',0,'Governance tab: consent rate, controls'],
+ ['Use existing country alumni forums as entry points for registration and the first tracer wave','استثمار ملتقيات الخريجين القائمة في الدول لبدء التسجيل وأول موجة تتبع','Universities + cultural attachés','الجامعات والملحقيات الثقافية',0,'Dashboard: graduates on register'],
+ ['Build a unified alumni register linked, with consent, to Study in Saudi admission records','بناء سجل موحد للخريجين مرتبط بموافقتهم بسجلات منصة ادرس في السعودية','Ministry of Education (digital)','وزارة التعليم (التحول الرقمي)',1,'Dashboard: graduates on register'],
+ ['Run tracer waves at 1, 3, 5 and 10 years using one core questionnaire','تنفيذ موجات تتبع بعد 1 و3 و5 و10 سنوات باستبانة أساسية موحدة','University alumni offices','مكاتب الخريجين في الجامعات',1,'Dashboard: response rate by wave'],
+ ['Deploy AI-assisted story coding with mandatory human review and fairness audits','تشغيل الترميز الآلي للقصص مع مراجعة بشرية إلزامية وتدقيق للعدالة','Alumni unit + data team','وحدة الخريجين وفريق البيانات',1,'Governance tab: % flagged, fairness table'],
+ ['Launch country alumni chapters in priority countries with embassies and cultural attachés','إطلاق فروع للخريجين في الدول ذات الأولوية بالتعاون مع السفارات والملحقيات','Universities + MOFA','الجامعات ووزارة الخارجية',1,'Networks tab: chapter membership'],
+ ['Start a mentoring scheme in which graduates support incoming international students','إطلاق برنامج إرشاد يدعم فيه الخريجون الطلاب الدوليين الجدد','Universities','الجامعات',1,'Dashboard funnel: active in network'],
+ ['Link ORCID iDs to track publications and research collaboration','ربط معرّفات ORCID لتتبع النشر والتعاون البحثي','Research deanships','عمادات البحث العلمي',1,'Records with ORCID (export)'],
+ ['Fund small seed grants for graduate-led education, health and community projects, tied to impact reporting','تمويل منح تأسيسية صغيرة لمشروعات الخريجين في التعليم والصحة والمجتمع مرتبطة بتقارير الأثر','Ministry of Education + donors','وزارة التعليم والجهات المانحة',2,'Dashboard: Impact Index by country'],
+ ['Build a pipeline of MoUs and joint research between Saudi universities and graduates\' institutions','بناء مسار لمذكرات التفاهم والبحث المشترك بين الجامعات السعودية ومؤسسات الخريجين','Universities (international affairs)','الجامعات (الشؤون الدولية)',2,'Networks tab: partnerships heatmap'],
+ ['Publish an annual bilingual impact report and success-story showcase','نشر تقرير أثر سنوي ثنائي اللغة ومعرض لقصص النجاح','Ministry of Education','وزارة التعليم',2,'Stories tab: confirmed stories'],
+ ['Commission an independent evaluation of the platform after three years (survey, Delphi panel, external review)','تكليف جهة مستقلة بتقييم المنصة بعد ثلاث سنوات (مسح ودلفي ومراجعة خارجية)','Ministry of Education','وزارة التعليم',2,'Evaluation report']];
+const HOR=[{en:'0–6 months',ar:'0–6 أشهر'},{en:'6–18 months',ar:'6–18 شهراً'},{en:'18–36 months',ar:'18–36 شهراً'}];
+function renderPlan(){
+  const st=i=>+(ACT[i]||0);const done=ACTIONS.reduce((a,_,i)=>a+st(i)/2,0);
+  let h='<div class="card"><h3>'+t('p_title')+'</h3><div class="q">'+esc(t('p_q'))+'</div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><span class="small">'+t('overall')+'</span><div class="bar" style="flex:1"><div style="width:'+pct(done,ACTIONS.length)+'%"></div></div><b>'+pct(done,ACTIONS.length)+'%</b></div>';
+  h+='<table><tr><th>#</th><th>'+t('p_act')+'</th><th>'+t('p_owner')+'</th><th>'+t('p_when')+'</th><th>'+t('p_kpi')+'</th><th>'+t('p_status')+'</th></tr>'+ACTIONS.map((a,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(LANG==='ar'?a[1]:a[0])+'</td><td class="small">'+esc(LANG==='ar'?a[3]:a[2])+'</td><td class="small">'+esc(nm(HOR[a[4]]))+'</td><td class="small">'+esc(a[5])+'</td><td><select onchange="setAct('+i+',this.value)">'+[0,1,2].map(s=>'<option value="'+s+'"'+(st(i)===s?' selected':'')+'>'+t('st'+s)+'</option>').join('')+'</select></td></tr>').join('')+'</table></div>';
+  return h;}
+function setAct(i,v){ACT[i]=+v;LS.set('act',ACT);audit('action_status','#'+(i+1)+' → '+I18N.en['st'+v]);render();}
+
+function renderAbout(){
+  const rows=DOMAINS.map(d=>'<tr><td><span class="chip static" style="border-color:'+d.color+';color:'+d.color+'">'+esc(nm(d))+'</span></td><td>SDG '+d.sdg+(d.k==='COMM'?' (+6)':'')+'</td><td class="small">'+esc(d.kw.join(', '))+'</td></tr>').join('');
+  const en='<p>The platform implements the indicator framework proposed in the paper. Each graduate contributes evidence through a tracer survey at 1, 3, 5 and 10 years after graduation. Free-text accounts of contributions are coded into eight impact domains, three levels of reach, and the related Sustainable Development Goals.</p>'+
+   '<p><b>Levels of reach</b> follow the micro/meso/macro distinction used by the Australia Awards Global Tracer Facility: individual beneficiaries, an institution, or national systems and policy.</p>'+
+   '<p><b>Impact Index</b> (0–100) = 100 × min(1, (number of domains × level of reach + 2 × partnership with a Saudi institution + 1 × mentoring) / 12). The index is a monitoring summary for comparing groups, not a score for ranking individuals.</p>'+
+   '<p><b>AI coder.</b> This prototype uses a transparent bilingual keyword model so every decision can be traced to highlighted evidence words. A production system could replace it with a large language model or a trained classifier. The same governance rules would still apply: human confirmation, confidence thresholds, fairness audits and an audit trail. Stories with no detected domain, or confidence below 50%, are flagged for human review.</p>'+
+   '<p><b>Limitations.</b> All records are synthetic. The keyword lexicon misses implicit contributions (try the stories flagged for review). The weights in the Impact Index are illustrative and should be set through expert consultation (for example a Delphi panel).</p>';
+  const ar='<p>تطبّق المنصة إطار المؤشرات المقترح في البحث. يقدّم كل خريج أدلته عبر استبانة تتبع بعد 1 و3 و5 و10 سنوات من التخرج، وتُرمَّز الإسهامات المكتوبة إلى ثمانية مجالات للأثر وثلاثة مستويات للنطاق وأهداف التنمية المستدامة المرتبطة بها.</p>'+
+   '<p><b>مستويات النطاق</b> تتبع التمييز بين الفردي والمؤسسي والوطني المستخدم في مرفق التتبع العالمي لمنح أستراليا.</p>'+
+   '<p><b>مؤشر الأثر</b> (0–100) = 100 × الأدنى من (1، (عدد المجالات × مستوى النطاق + 2 × الشراكة مع مؤسسة سعودية + 1 × الإرشاد) / 12). المؤشر أداة متابعة لمقارنة المجموعات وليس لترتيب الأفراد.</p>'+
+   '<p><b>المرمّز الآلي</b> في هذا النموذج معجم كلمات ثنائي اللغة شفاف يمكن تتبع كل قرار فيه إلى كلمات الدليل المظللة، ويمكن استبداله في التشغيل الفعلي بنموذج لغوي كبير مع بقاء قواعد الحوكمة نفسها.</p>'+
+   '<p><b>القيود:</b> جميع السجلات مصطنعة، والمعجم لا يلتقط الإسهامات الضمنية، وأوزان المؤشر توضيحية تُحدد عبر استشارة الخبراء.</p>';
+  return '<div class="grid g2">'+card(t('t_about'),LANG==='ar'?ar:en)+card(LANG==='ar'?'مجالات الأثر ومعجم الترميز':'Impact domains and coding lexicon','<table><tr><th>'+(LANG==='ar'?'المجال':'Domain')+'</th><th>SDG</th><th>'+(LANG==='ar'?'كلمات الدليل':'Evidence terms')+'</th></tr>'+rows+'</table>')+'</div>';}
+
+/* ---------------- shell ---------------- */
+const TABS=[['dash',renderDash],['survey',renderSurvey],['stories',renderStories],['net',renderNet],['gov',renderGov],['plan',renderPlan],['about',renderAbout]];
+function render(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=t(e.getAttribute('data-i'));});
+  document.getElementById('langBtn').textContent=t('lang');
+  document.getElementById('nav').innerHTML=TABS.map(x=>'<button class="'+(x[0]===TAB?'on':'')+'" onclick="TAB=\''+x[0]+'\';render()">'+esc(t('t_'+x[0]))+'</button>').join('');
+  const f=TABS.find(x=>x[0]===TAB)||TABS[0];document.getElementById('main').innerHTML=f[1]();}
+function toggleLang(){LANG=LANG==='ar'?'en':'ar';render();}
+function exportCSV(){const R=filtered();const cols=['id','university','country','region','field','degree','grad_year','sector','domains','reach_level','sdgs','impact_index','partner','mentor','chapter','orcid','human_confirmed'];
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[cols.join(',')].concat(R.map(r=>[r.id,UNI[r.uni].en,r.country,CTRY[r.country].region,FLD[r.field].en,r.degree,r.gy,(SEC[r.sector]||{en:''}).en,r.final.join(';'),r.level,r.ai.sdgs.join(';'),r.ii,r.partner,r.mentor,r.chapter,r.orcid,r.confirmed?1:0].map(q).join(',')));
+  const b=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='graduate_impact_export.csv';a.click();
+  audit('export','CSV of '+R.length+' consented, pseudonymised records');}
+function resetAll(){['added','ovr','act','audit'].forEach(k=>{try{localStorage.removeItem('sgio_'+k)}catch(e){}});ADDED=[];OVR={};ACT={};AUDIT=[];init();}
+function init(){build();if(!AUDIT.length)audit('ai_batch_coding',RECS.filter(r=>r.story).length+' stories coded by lexicon model v0.1');render();}
+init();
+if(location.hash.indexOf('selftest')>=0){resetAll();TAB='survey';render();
+ document.getElementById('vt').value='I founded an international school in Dakar with 300 students, and I coordinated a memorandum of understanding with a Saudi university. I also run evening classes for adults.';
+ submitSurvey();const noConsent=document.getElementById('vout').textContent;document.getElementById('vk').checked=true;submitSurvey();
+ const out=document.getElementById('vout').textContent;confirmCoding('G-0001');toggleDom('G-0002','HEALTH');
+ const r=RECS.find(x=>x.id==='N-0001');TAB='gov';render();
+ document.getElementById('errlog').insertAdjacentText('afterend','');
+ const d=document.createElement('pre');d.id='selftest';d.textContent=JSON.stringify({noConsent:noConsent,out:out.slice(0,120),rec:r&&{d:r.final,lvl:r.level,ii:r.ii,conf:r.ai.conf},audit:AUDIT.map(a=>a.ev),intl:code('I attended an international conference').level});document.body.appendChild(d);}
+</script>
+</body>
+</html>
